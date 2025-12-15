@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Gallery</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Orbitron', monospace;
+            overflow: hidden;
+            height: 100vh;
+            background: url('fon.png') no-repeat center center fixed;
+            background-size: cover;
+            position: relative;
+        }
+
+        .falling-particles {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: url('click.png') no-repeat center;
+            background-size: contain;
+            opacity: 0;
+            pointer-events: none;
+            animation: fall linear infinite;
+        }
+
+        .landing {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1s ease-out;
+            z-index: 100;
+        }
+
+        .click-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+        }
+
+        .click-img {
+            position: absolute;
+            inset: 0;
+            background: url('click.png') no-repeat center;
+            background-size: contain;
+            pointer-events: none;
+        }
+
+        .click-container:hover .click-img {
+            opacity: 0.8;
+        }
+
+        .click-btn {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            animation: glow 2s ease-in-out infinite alternate,
+                       float 3s ease-in-out infinite;
+        }
+
+        .click-btn:hover {
+            transform: scale(1.1);
+        }
+
+        @keyframes glow {
+            from {
+                filter: drop-shadow(0 0 20px rgba(255,255,255,0.3))
+                        drop-shadow(0 0 40px rgba(255,255,255,0.2));
+            }
+            to {
+                filter: drop-shadow(0 0 30px rgba(0,255,255,0.6))
+                        drop-shadow(0 0 60px rgba(0,255,255,0.4))
+                        drop-shadow(0 0 100px rgba(0,255,255,0.2));
+            }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50%      { transform: translateY(-20px); }
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-100px) scale(0.5);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.9;
+            }
+            90% {
+                opacity: 0.7;
+            }
+            100% {
+                transform: translateY(110vh) scale(1.2);
+                opacity: 0;
+            }
+        }
+
+        .gallery {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+            z-index: 50;
+        }
+
+        .gallery.show {
+            display: flex;
+        }
+
+        .gallery-rows {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 700px;
+            height: calc(100vh - 60px);
+            overflow-y: auto;
+            gap: 15px;
+            padding: 10px;
+            scrollbar-width: thin;
+        }
+
+        .gallery-row {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex: 0 0 auto;
+        }
+
+        .gallery-item {
+            width: 120px;
+            height: 120px;
+            background-size: cover;
+            background-position: center;
+            cursor: pointer;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 32px rgba(0,255,255,0.2);
+            border: 2px solid rgba(0,255,255,0.1);
+            flex-shrink: 0;
+        }
+
+        .gallery-item:hover {
+            transform: scale(1.1) rotate(2deg);
+            box-shadow: 0 12px 48px rgba(0,255,255,0.4);
+            border-color: rgba(0,255,255,0.6);
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0,0,0,0.95);
+            z-index: 1000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-img {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 20px;
+            box-shadow: 0 0 60px rgba(0,255,255,0.6);
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .modal-img:hover {
+            transform: scale(1.02);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            color: #00ffff;
+            font-size: 2.5rem;
+            font-weight: 900;
+            cursor: pointer;
+            text-shadow: 0 0 20px rgba(0,255,255,0.8);
+            z-index: 1001;
+        }
+
+        @media (max-width: 768px) {
+            .gallery-item {
+                width: 80px;
+                height: 80px;
+            }
+
+            .click-container {
+                width: 200px;
+                height: 200px;
+            }
+
+            .gallery-row {
+                gap: 10px;
+            }
+
+            .particle {
+                width: 45px;
+                height: 45px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="falling-particles" id="particles"></div>
+
+    <div class="landing" id="landing">
+        <div class="click-container">
+            <div class="click-img"></div>
+            <button class="click-btn" id="clickBtn" tabindex="0"></button>
+        </div>
+    </div>
+
+    <div class="gallery" id="gallery">
+        <div class="gallery-rows" id="galleryRows"></div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="close-btn" id="closeModal">&times;</div>
+        <img class="modal-img" id="modalImg" src="" alt="Large Image">
+    </div>
+
+    <script>
+        const particlesContainer = document.getElementById('particles');
+        const landing = document.getElementById('landing');
+        const clickBtn = document.getElementById('clickBtn');
+        const gallery = document.getElementById('gallery');
+        const galleryRows = document.getElementById('galleryRows');
+        const modal = document.getElementById('modal');
+        const modalImg = document.getElementById('modalImg');
+        const closeModalBtn = document.getElementById('closeModal');
+
+        let particleInterval;
+
+        function createParticle() {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            
+            const x = Math.random() * (window.innerWidth - 60);
+            const size = 50 + Math.random() * 30; 
+            const duration = 5000 + Math.random() * 4000;
+            
+            particle.style.left = x + 'px';
+            particle.style.width = size + 'px';
+            particle.style.height = size + 'px';
+            particle.style.animationDuration = duration + 'ms';
+            
+            particlesContainer.appendChild(particle);
+            
+            setTimeout(() => {
+                particle.style.opacity = '0';
+                particle.style.transition = 'opacity 0.5s ease-out';
+                setTimeout(() => {
+                    if (particle.parentNode) {
+                        particlesContainer.removeChild(particle);
+                    }
+                }, 500);
+            }, duration * 0.95); 
+        }
+
+        function startParticles() {
+            particleInterval = setInterval(createParticle, 250);
+            
+            for (let i = 0; i < 8; i++) {
+                setTimeout(() => createParticle(), i * 100);
+            }
+        }
+
+        function stopParticles() {
+            if (particleInterval) {
+                clearInterval(particleInterval);
+            }
+            while (particlesContainer.firstChild) {
+                particlesContainer.removeChild(particlesContainer.firstChild);
+            }
+        }
+
+        startParticles();
+
+        clickBtn.addEventListener('click', () => {
+            stopParticles();
+            landing.style.opacity = '0';
+            setTimeout(() => {
+                landing.style.display = 'none';
+                showGallery();
+            }, 1000);
+        });
+
+        clickBtn.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                clickBtn.click();
+            }
+        });
+
+        function showGallery() {
+            gallery.classList.add('show');
+
+            const itemsPerRow = 5;
+            const totalImages = 59;
+
+            for (let i = 1; i <= totalImages; i++) {
+                const rowIndex = Math.floor((i - 1) / itemsPerRow);
+                let row = galleryRows.children[rowIndex];
+
+                if (!row) {
+                    row = document.createElement('div');
+                    row.className = 'gallery-row';
+                    galleryRows.appendChild(row);
+                }
+
+                const item = document.createElement('div');
+                item.className = 'gallery-item';
+                item.style.backgroundImage = `url('+${i}.png')`;
+                item.addEventListener('click', () => openModal(`+L-${i}.png`));
+                row.appendChild(item);
+            }
+        }
+
+        function openModal(largeImg) {
+            modalImg.src = largeImg;
+            modalImg.onclick = () => window.open(largeImg, '_blank');
+            modal.classList.add('show');
+        }
+
+        closeModalBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            modal.classList.remove('show');
+        });
+
+        modal.addEventListener('click', e => {
+            if (e.target === modal) {
+                modal.classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>
